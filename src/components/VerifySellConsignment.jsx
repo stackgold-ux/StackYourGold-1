@@ -1,4 +1,5 @@
 import { ShieldCheck, HandCoins, Gavel } from 'lucide-react';
+import SellScrapEstimator from './SellScrapEstimator';
 
 const VerifySellConsignment = () => {
   return (
@@ -75,6 +76,8 @@ const VerifySellConsignment = () => {
             </div>
           </div>
         </div>
+
+        <SellScrapEstimator />
 
         <div className="text-center mt-16">
           <p className="text-text-muted mb-6">
