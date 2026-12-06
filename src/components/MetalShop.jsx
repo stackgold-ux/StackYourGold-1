@@ -40,9 +40,9 @@ const METAL_CONFIG = {
   holiday: {
     brand: 'Limited Time Only',
     headline: 'Holiday Items',
-    tagline: 'Seasonal pieces — here for the holidays, gone when they are gone',
+    tagline: 'Stack those stockings — seasonal pieces, gone when they are gone',
     description:
-      'Holiday snap-lock Silver Eagle cases, $6 each — or 5 for $24 with code 5FOR24 at checkout, through December 25. When the season ends, so do these.',
+      'Holiday copper rounds — Santa, Snowman, and Reindeer — $10 each, plus silver holiday pieces and snap-lock holiday holders. Holder cases are $6 each, or 5 for $24 with code 5FOR24 at checkout through December 25.',
     accentText: 'text-emerald-300',
     accentBg: 'bg-emerald-300',
     accentBorder: 'hover:border-emerald-300/50',
