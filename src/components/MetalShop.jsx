@@ -37,6 +37,17 @@ const METAL_CONFIG = {
     accentBorder: 'hover:border-orange-300/50',
     glow: 'bg-orange-300/10',
   },
+  holiday: {
+    brand: 'Limited Time Only',
+    headline: 'Holiday Items',
+    tagline: 'Stack those stockings — seasonal pieces, gone when they are gone',
+    description:
+      'Holiday copper rounds — Santa, Snowman, and Reindeer — $10 each, plus silver holiday pieces and snap-lock holiday holders. Holder cases are $6 each, or 5 for $24 with code 5FOR24 at checkout through December 25.',
+    accentText: 'text-emerald-300',
+    accentBg: 'bg-emerald-300',
+    accentBorder: 'hover:border-emerald-300/50',
+    glow: 'bg-emerald-300/10',
+  },
 };
 
 const ProductCard = ({ product, addToCart, accent }) => {
