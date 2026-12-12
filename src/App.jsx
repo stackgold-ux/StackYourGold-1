@@ -157,8 +157,11 @@ function App() {
                   <h1 className="text-5xl md:text-8xl font-black uppercase tracking-tighter leading-none mb-8">
                     From Grams to Kilos, You're in control.
                   </h1>
-                  <p className="text-xl text-text-muted mb-12 max-w-xl mx-auto md:mx-0">
+                  <p className="text-xl text-text-muted mb-4 max-w-xl mx-auto md:mx-0">
                     Your Stack, Your Way, Always
+                  </p>
+                  <p className="text-lg text-text-muted mb-12 max-w-xl mx-auto md:mx-0">
+                    Buy gold and silver for your family's stack — or sell us yours. We buy, sell, and consign gold, silver, coins, and scrap for top dollar across Massachusetts and Rhode Island.
                   </p>
                   <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-6 justify-center md:justify-start">
                     <button onClick={() => navigateTo('vault')} className="bg-primary text-background px-10 py-5 rounded-xl font-black uppercase tracking-widest flex items-center justify-center group hover:scale-105 transition-all shadow-xl">
@@ -204,6 +207,43 @@ function App() {
                   <div>
                     <h4 className="font-bold uppercase tracking-wider mb-1">Live Pricing</h4>
                     <p className="text-sm text-text-muted">Transparent 20% margin over real-time spot.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* We Buy Section */}
+            <section className="py-24 px-4">
+              <div className="max-w-7xl mx-auto">
+                <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter italic mb-8 leading-none">
+                  We Buy Gold, Silver, Coins &amp; Scrap — <span className="text-primary">For Top Dollar</span>
+                </h2>
+                <div className="space-y-6 text-lg text-text-muted max-w-4xl">
+                  <p>
+                    Selling gold or silver in Boston, Providence, Plymouth, Fall River, New Bedford, or Worcester? We buy it — bullion bars and rounds, gold and silver coins, scrap gold and silver, estate and inherited collections, and complete coin collections of any size.
+                  </p>
+                  <p>
+                    Here's what makes us different: we look up every single piece before we make an offer. A pawn shop pays melt price and moves on. We check the date, the mint mark, the grade, and the collector market first — because the coin in your drawer that melts for $40 might sell for $400, and you should get paid for what it's actually worth, not just what it weighs.
+                  </p>
+                  <p>
+                    Every piece is verified in front of you with Sigma Precious Metal Verifier PRO, XRF, acid, and weight testing, so you know exactly what you have before you decide. Honest offers, paid on the spot, no pressure to sell.
+                  </p>
+                  <p>
+                    Text 'Gold' to 510.999.GOLD (510.999.4653) to sell your gold, silver, or coins today — or send us a photo for a rough estimate. We travel for estate and large collections over $4,000.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
+                  <div className="bg-surface border border-border p-8 rounded-2xl hover:border-primary/30 transition-colors">
+                    <h3 className="text-xl font-black uppercase tracking-wider mb-3">Sell Gold &amp; Scrap Gold</h3>
+                    <p className="text-text-muted">Broken chains, class rings, dental gold, gold bars and coins — if it's gold, we buy it, in any condition.</p>
+                  </div>
+                  <div className="bg-surface border border-border p-8 rounded-2xl hover:border-primary/30 transition-colors">
+                    <h3 className="text-xl font-black uppercase tracking-wider mb-3">Sell Silver &amp; Silver Coins</h3>
+                    <p className="text-text-muted">Sterling, scrap silver, silver dollars, pre-1965 dimes, quarters and halves, and full silver collections.</p>
+                  </div>
+                  <div className="bg-surface border border-border p-8 rounded-2xl hover:border-primary/30 transition-colors">
+                    <h3 className="text-xl font-black uppercase tracking-wider mb-3">Sell Coins &amp; Collections</h3>
+                    <p className="text-text-muted">Morgan and Peace dollars, American Eagles, proof sets, and inherited collections — looked up piece by piece, never priced by weight alone.</p>
                   </div>
                 </div>
               </div>
@@ -389,6 +429,22 @@ function App() {
             <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter italic mb-16 text-center">Common Questions</h2>
             <div className="space-y-8">
               {[
+                {
+                  q: "Do you buy gold, silver, and coins near me?",
+                  a: "Yes. We buy gold, silver, scrap, and coins across Boston, Providence, Plymouth, Fall River, New Bedford, and Worcester, and we travel for estate and large collections over $4,000. Text 'Gold' to 510.999.GOLD (510.999.4653) to get started."
+                },
+                {
+                  q: "How do you decide what to pay for my coins?",
+                  a: "We look up every piece individually — date, mint mark, condition, and current collector value — before we offer. That way you don't just get melt price on a coin that might be worth many times more to a collector. We verify metal content in front of you with Sigma PRO, XRF, acid, and weight testing."
+                },
+                {
+                  q: "Do you buy scrap gold and broken jewelry?",
+                  a: "Yes — scrap gold and silver in any condition, including broken chains, single earrings, class rings, and dental gold. Bring it in or text us a photo for a rough estimate."
+                },
+                {
+                  q: "I inherited a coin collection. What should I do?",
+                  a: "Don't sell it by weight, and don't clean the coins. Send us photos or bring the collection in — we'll evaluate it piece by piece and tell you honestly what's melt value and what's worth more. There's no obligation to sell."
+                },
                 { 
                   q: "How is your pricing calculated?", 
                   a: "We believe in complete transparency. We pull live spot prices from major global mints and add a 20% margin. This covers our secure sourcing, fully-insured delivery, and operational costs. Stack Squad members enjoy exclusive discounted rates." 
@@ -534,6 +590,7 @@ function App() {
               <span className="hidden sm:inline text-border">|</span>
               <a href="https://www.whatnot.com/user/stackgold_silver" target="_blank" rel="noopener noreferrer" className="text-text-muted hover:text-primary transition-colors">Whatnot: @stackgold_silver</a>
             </div>
+            <p className="text-xs text-text-muted mb-4 max-w-3xl mx-auto">Stack Your Gold | Stack Your Silver — We buy, sell, and consign gold, silver, coins, and scrap for top dollar. Serving Boston, Providence, Plymouth, Fall River, New Bedford, Worcester, and all of Massachusetts &amp; Rhode Island. Text 'Gold' to 510.999.GOLD (510.999.4653) · contact@stackyourgold.com</p>
             <p className="text-xs text-text-muted">© 2026 Stack Your Gold | Stack Your Silver LLC. All rights reserved.</p>
             <p className="mt-2 italic text-primary/50 text-xs">Your Future. Your Stack. Your Legacy.™</p>
           </div>
