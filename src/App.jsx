@@ -10,6 +10,7 @@ import EducationalHub from './components/EducationalHub';
 import AboutUs from './components/AboutUs';
 import EbayTab from './components/EbayTab';
 import VerifySellConsignment from './components/VerifySellConsignment';
+import PricingEvaluator from './components/PricingEvaluator';
 import CheckoutFlow from './components/CheckoutFlow';
 import MerchantPortal from './components/MerchantPortal';
 import CookieConsent from './components/CookieConsent';
@@ -43,7 +44,7 @@ function App() {
     // Handle hash-based routing for direct links
     const handleHashChange = () => {
       const hash = window.location.hash.replace('#', '');
-      if (['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'ebay', 'club', 'shop', 'swag', 'legacy', 'education', 'about', 'shipping', 'returns', 'terms', 'privacy', 'contact'].includes(hash)) {
+      if (['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'worth', 'ebay', 'club', 'shop', 'swag', 'legacy', 'education', 'about', 'shipping', 'returns', 'terms', 'privacy', 'contact'].includes(hash)) {
         if (hash === 'club') setCurrentView('home');
         else if (hash === 'shop') setCurrentView('vault');
         else if (hash === 'education') setCurrentView('school');
@@ -270,6 +271,8 @@ function App() {
         return <div className="pt-8 min-h-screen"><MetalShop metal="holiday" addToCart={addToCart} /></div>;
       case 'verify':
         return <div className="pt-8 min-h-screen"><VerifySellConsignment /></div>;
+      case 'worth':
+        return <div className="pt-8 min-h-screen"><PricingEvaluator spotPrices={spotPrices} /></div>;
       case 'ebay':
         return <div className="pt-8 min-h-screen"><EbayTab /></div>;
       case 'school':
@@ -309,7 +312,7 @@ function App() {
           </div>
 
           <div className="hidden lg:flex items-center space-x-8 font-bold text-sm uppercase tracking-widest">
-            {['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'ebay', 'swag', 'legacy', 'school', 'about'].map((view) => (
+            {['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'worth', 'ebay', 'swag', 'legacy', 'school', 'about'].map((view) => (
               <button
                 key={view}
                 onClick={() => navigateTo(view)}
@@ -320,6 +323,7 @@ function App() {
                  view === 'silver' ? 'Silver' :
                  view === 'more' ? 'Vault Finds' :
                  view === 'verify' ? 'Verify / Sell to us / Consignment' :
+                 view === 'worth' ? "What's It Worth? / My Stack" :
                  view === 'ebay' ? 'Check us out on eBay' :
                  view === 'school' ? 'School' :
                  view.charAt(0).toUpperCase() + view.slice(1)}
@@ -349,13 +353,14 @@ function App() {
       {isMenuOpen && (
         <div className="fixed inset-0 z-40 bg-background pt-24 p-6 lg:hidden font-black uppercase italic">
           <div className="flex flex-col space-y-6 text-2xl">
-            {['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'ebay', 'swag', 'legacy', 'school', 'about'].map((view) => (
+            {['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'worth', 'ebay', 'swag', 'legacy', 'school', 'about'].map((view) => (
               <button key={view} className="text-left" onClick={() => navigateTo(view)}>
                 {view === 'home' ? 'Stack Squad' :
                  view === 'gold' ? 'Gold' :
                  view === 'silver' ? 'Silver' :
                  view === 'more' ? 'Vault Finds' :
                  view === 'verify' ? 'Verify / Sell to us / Consignment' :
+                 view === 'worth' ? "What's It Worth? / My Stack" :
                  view === 'ebay' ? 'Check us out on eBay' :
                  view === 'school' ? 'School' :
                  view.charAt(0).toUpperCase() + view.slice(1)}
