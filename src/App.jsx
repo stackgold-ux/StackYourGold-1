@@ -1,23 +1,20 @@
 /* SYG Web App - Multi-Tab Platform Architecture */
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import SpotTicker from './components/SpotTicker';
-import MetalShop from './components/MetalShop';
-import MetalPreview from './components/MetalPreview';
+import BullionShop from './components/BullionShop';
 import StackingClub from './components/StackingClub';
 import LegacyEngraver from './components/LegacyEngraver';
 import SwagShop from './components/SwagShop';
 import EducationalHub from './components/EducationalHub';
 import AboutUs from './components/AboutUs';
-import EbayTab from './components/EbayTab';
-import VerifySellConsignment from './components/VerifySellConsignment';
-import PricingEvaluator from './components/PricingEvaluator';
 import CheckoutFlow from './components/CheckoutFlow';
 import MerchantPortal from './components/MerchantPortal';
 import CookieConsent from './components/CookieConsent';
+import Rules from './components/Rules';
+import InStock from './components/InStock';
 import ReceiptWall from './components/ReceiptWall';
-import Policies from './components/Policies';
-// (Newsletter posts to /api/newsletter — see subscribeNewsletter)
 import { trackAddToCart, trackInitiateCheckout } from './utils/tracking';
+import { shopifyClient } from './utils/shopifyClient';
 import { ShoppingCart, Menu, X, ChevronRight, Shield, Award, Zap, ArrowRight, Loader2 } from 'lucide-react';
 import LogoGold from './assets/logo-gold.jpg';
 import LogoSilver from './assets/logo-silver.jpg';
@@ -27,13 +24,12 @@ function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [cart, setCart] = useState([]);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [showMerchantPortal, setShowMerchantPortal] = useState(false);
   const [isMerchantActive, setIsMerchantActive] = useState(false);
   const [currentView, setCurrentView] = useState('home');
-  const [toast, setToast] = useState(null);
-  const toastTimer = useRef(null);
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterStatus, setNewsletterStatus] = useState(null);
+  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [loadingFeatured, setLoadingFeatured] = useState(true);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -44,7 +40,7 @@ function App() {
     // Handle hash-based routing for direct links
     const handleHashChange = () => {
       const hash = window.location.hash.replace('#', '');
-      if (['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'worth', 'ebay', 'club', 'shop', 'swag', 'legacy', 'education', 'about', 'shipping', 'returns', 'terms', 'privacy', 'contact'].includes(hash)) {
+      if (['home', 'instock', 'club', 'shop', 'swag', 'legacy', 'education', 'about'].includes(hash)) {
         if (hash === 'club') setCurrentView('home');
         else if (hash === 'shop') setCurrentView('vault');
         else if (hash === 'education') setCurrentView('school');
@@ -60,6 +56,26 @@ function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  useEffect(() => {
+    const fetchFeatured = async () => {
+      try {
+        const products = await shopifyClient.getProducts('featured');
+        // Fallback if no 'featured' tag exists
+        if (products.length === 0) {
+          const all = await shopifyClient.getProducts('swag');
+          setFeaturedProducts(all.slice(0, 3));
+        } else {
+          setFeaturedProducts(products.slice(0, 3));
+        }
+      } catch (error) {
+        console.error('Failed to fetch featured items:', error);
+      } finally {
+        setLoadingFeatured(false);
+      }
+    };
+    fetchFeatured();
+  }, []);
+
   const navigateTo = (view) => {
     // Sync hash for deep linking
     if (view === 'home') window.location.hash = '';
@@ -72,78 +88,30 @@ function App() {
     window.scrollTo(0, 0);
   };
 
-  // Live spot prices from gold-api.com (free quote feed, no key, CORS-open).
-  // Falls back to the last known close if the feed is unreachable — never random.
   const [spotPrices, setSpotPrices] = useState({
-    gold: 4145.68,
-    silver: 60.17,
-    platinum: 1692.00,
-    palladium: 1166.25
+    gold: 4065.12,
+    silver: 58.75,
+    platinum: 1625.00,
+    palladium: 1200.00
   });
-  const [spotLive, setSpotLive] = useState(false);
 
   useEffect(() => {
-    const fetchSpot = async () => {
-      try {
-        const symbols = { XAU: 'gold', XAG: 'silver', XPT: 'platinum', XPD: 'palladium' };
-        const results = await Promise.all(
-          Object.keys(symbols).map((s) =>
-            fetch(`https://api.gold-api.com/price/${s}`).then((r) => {
-              if (!r.ok) throw new Error('spot feed unavailable');
-              return r.json();
-            })
-          )
-        );
-        const prices = {};
-        results.forEach((data) => {
-          const key = symbols[data.symbol];
-          const price = parseFloat(data.price);
-          if (key && !isNaN(price) && price > 0) prices[key] = price;
-        });
-        if (prices.gold) {
-          setSpotPrices((prev) => ({ ...prev, ...prices }));
-          setSpotLive(true);
-        }
-      } catch (err) {
-        // Keep fallback values; ticker shows delayed badge.
-        setSpotLive(false);
-      }
-    };
-    fetchSpot();
-    const interval = setInterval(fetchSpot, 60000);
+    const interval = setInterval(() => {
+      setSpotPrices(prev => ({
+        gold: prev.gold + (Math.random() - 0.5) * 2,
+        silver: prev.silver + (Math.random() - 0.5) * 0.1,
+        platinum: prev.platinum + (Math.random() - 0.5) * 1.5,
+        palladium: prev.palladium + (Math.random() - 0.5) * 1.0
+      }));
+    }, 10000);
     return () => clearInterval(interval);
   }, []);
 
   const addToCart = (product) => {
     trackAddToCart(product);
     setCart([...cart, product]);
-    // Standard cart flow: confirm via toast, keep shopper browsing.
-    // Checkout opens from the nav cart button.
-    setToast(`${product.name} added to your shipment`);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  };
-
-  const subscribeNewsletter = async (e) => {
-    e.preventDefault();
-    if (!newsletterEmail.includes('@')) {
-      setNewsletterStatus('invalid');
-      return;
-    }
-    try {
-      // Server-side endpoint — wire this to your ESP (HubSpot, Klaviyo, etc.)
-      // when the backend is ready. Never send API tokens from the browser.
-      const res = await fetch('/api/newsletter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: newsletterEmail }),
-      });
-      if (!res.ok) throw new Error('subscribe failed');
-      setNewsletterStatus('success');
-      setNewsletterEmail('');
-    } catch (err) {
-      setNewsletterStatus('unavailable');
-    }
+    setIsCheckoutOpen(true);
+    trackInitiateCheckout([...cart, product]);
   };
 
   const renderView = () => {
@@ -158,11 +126,8 @@ function App() {
                   <h1 className="text-5xl md:text-8xl font-black uppercase tracking-tighter leading-none mb-8">
                     From Grams to Kilos, You're in control.
                   </h1>
-                  <p className="text-xl text-text-muted mb-4 max-w-xl mx-auto md:mx-0">
+                  <p className="text-xl text-text-muted mb-12 max-w-xl mx-auto md:mx-0">
                     Your Stack, Your Way, Always
-                  </p>
-                  <p className="text-lg text-text-muted mb-12 max-w-xl mx-auto md:mx-0">
-                    Buy gold and silver for your family's stack — or sell us yours. We buy, sell, and consign gold, silver, coins, and scrap for top dollar across Massachusetts and Rhode Island.
                   </p>
                   <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-6 justify-center md:justify-start">
                     <button onClick={() => navigateTo('vault')} className="bg-primary text-background px-10 py-5 rounded-xl font-black uppercase tracking-widest flex items-center justify-center group hover:scale-105 transition-all shadow-xl">
@@ -213,48 +178,64 @@ function App() {
               </div>
             </section>
 
-            {/* We Buy Section */}
-            <section className="py-24 px-4">
-              <div className="max-w-7xl mx-auto">
-                <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter italic mb-8 leading-none">
-                  We Buy Gold, Silver, Coins &amp; Scrap — <span className="text-primary">For Top Dollar</span>
-                </h2>
-                <div className="space-y-6 text-lg text-text-muted max-w-4xl">
-                  <p>
-                    Selling gold or silver in Boston, Providence, Plymouth, Fall River, New Bedford, or Worcester? We buy it — bullion bars and rounds, gold and silver coins, scrap gold and silver, estate and inherited collections, and complete coin collections of any size.
-                  </p>
-                  <p>
-                    Here's what makes us different: we look up every single piece before we make an offer. A pawn shop pays melt price and moves on. We check the date, the mint mark, the grade, and the collector market first — because the coin in your drawer that melts for $40 might sell for $400, and you should get paid for what it's actually worth, not just what it weighs.
-                  </p>
-                  <p>
-                    Every piece is verified in front of you with Sigma Precious Metal Verifier PRO, XRF, acid, and weight testing, so you know exactly what you have before you decide. Honest offers, paid on the spot, no pressure to sell.
-                  </p>
-                  <p>
-                    Text 'Gold' to 510.999.GOLD (510.999.4653) to sell your gold, silver, or coins today — or send us a photo for a rough estimate. We travel for estate and large collections over $4,000.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
-                  <div className="bg-surface border border-border p-8 rounded-2xl hover:border-primary/30 transition-colors">
-                    <h3 className="text-xl font-black uppercase tracking-wider mb-3">Sell Gold &amp; Scrap Gold</h3>
-                    <p className="text-text-muted">Broken chains, class rings, dental gold, gold bars and coins — if it's gold, we buy it, in any condition.</p>
-                  </div>
-                  <div className="bg-surface border border-border p-8 rounded-2xl hover:border-primary/30 transition-colors">
-                    <h3 className="text-xl font-black uppercase tracking-wider mb-3">Sell Silver &amp; Silver Coins</h3>
-                    <p className="text-text-muted">Sterling, scrap silver, silver dollars, pre-1965 dimes, quarters and halves, and full silver collections.</p>
-                  </div>
-                  <div className="bg-surface border border-border p-8 rounded-2xl hover:border-primary/30 transition-colors">
-                    <h3 className="text-xl font-black uppercase tracking-wider mb-3">Sell Coins &amp; Collections</h3>
-                    <p className="text-text-muted">Morgan and Peace dollars, American Eagles, proof sets, and inherited collections — looked up piece by piece, never priced by weight alone.</p>
-                  </div>
-                </div>
-              </div>
-            </section>
-
             <ReceiptWall />
 
-            {/* Sellable Previews — live Shopify inventory by metal */}
-            <MetalPreview metal="gold" targetView="gold" navigateTo={navigateTo} addToCart={addToCart} />
-            <MetalPreview metal="silver" targetView="silver" navigateTo={navigateTo} addToCart={addToCart} />
+            {/* Featured Section */}
+            <section className="py-24 bg-surface/5 border-y border-border">
+              <div className="max-w-7xl mx-auto px-4 text-center md:text-left flex flex-col md:flex-row justify-between items-center md:items-end mb-12 gap-6">
+                <div>
+                  <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter italic leading-none">
+                    Featured <span className="text-primary">Stacks</span>
+                  </h2>
+                  <p className="text-text-muted mt-4 font-bold uppercase tracking-widest text-xs text-glow">Live physical inventory ready for shipment</p>
+                </div>
+                <button onClick={() => navigateTo('instock')} className="flex items-center text-primary font-black uppercase tracking-widest text-sm group">
+                  View Full Vault <ArrowRight size={20} className="ml-2 group-hover:translate-x-2 transition-transform" />
+                </button>
+              </div>
+
+              <div className="max-w-7xl mx-auto px-4">
+                {loadingFeatured ? (
+                  <div className="flex flex-col items-center justify-center py-20 space-y-4">
+                    <Loader2 size={32} className="text-primary animate-spin" />
+                    <p className="text-text-muted text-[10px] font-black uppercase tracking-[0.3em]">Syncing Vault...</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {featuredProducts.map((product) => (
+                      <div key={product.id} className="group bg-background border border-border rounded-3xl p-6 hover:border-primary/40 transition-all duration-500 shadow-2xl relative overflow-hidden flex flex-col">
+                        <div className="aspect-square mb-6 rounded-2xl overflow-hidden bg-surface relative">
+                          <img 
+                            src={product.images[0]?.url} 
+                            alt={product.name} 
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+                          />
+                          <div className="absolute top-4 left-4 bg-primary text-background text-[10px] font-black px-2 py-1 rounded shadow-lg backdrop-blur-md">
+                            ${product.price.toFixed(2)}
+                          </div>
+                        </div>
+                        <h4 className="text-xl font-black uppercase italic tracking-tighter mb-2 line-clamp-1">{product.name}</h4>
+                        <p className="text-xs text-text-muted mb-6 line-clamp-2 leading-relaxed flex-grow">{product.description}</p>
+                        <button 
+                          onClick={() => addToCart({
+                            id: `${product.id}-${product.variants[0]?.id}`,
+                            shopifyVariantId: product.variants[0]?.id,
+                            name: product.name,
+                            price: product.price,
+                            image: product.images[0]?.url,
+                            type: product.tags.includes('swag') ? 'swag' : 'bullion',
+                            isShopify: true
+                          })}
+                          className="w-full py-4 bg-surface hover:bg-primary hover:text-background border border-border hover:border-primary rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2"
+                        >
+                          <ShoppingCart size={16} /> Add to Stack
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
 
             {/* The Problem Section */}
             <section className="py-24 bg-surface/20 border-b border-border relative overflow-hidden">
@@ -301,30 +282,14 @@ function App() {
             <StackingClub spotPrices={spotPrices} addToCart={addToCart} />
           </>
         );
-      case 'gold':
-        return <div className="pt-8 min-h-screen"><MetalShop metal="gold" addToCart={addToCart} /></div>;
-      case 'silver':
-        return <div className="pt-8 min-h-screen"><MetalShop metal="silver" addToCart={addToCart} /></div>;
-      case 'more':
-        return <div className="pt-8 min-h-screen"><MetalShop metal="other" addToCart={addToCart} /></div>;
-      case 'holiday':
-        return <div className="pt-8 min-h-screen"><MetalShop metal="holiday" addToCart={addToCart} /></div>;
-      case 'verify':
-        return <div className="pt-8 min-h-screen"><VerifySellConsignment /></div>;
-      case 'worth':
-        return <div className="pt-8 min-h-screen"><PricingEvaluator spotPrices={spotPrices} /></div>;
-      case 'ebay':
-        return <div className="pt-8 min-h-screen"><EbayTab /></div>;
+      case 'instock':
+        return <div className="pt-8 min-h-screen"><InStock addToCart={addToCart} /></div>;
+      case 'vault':
+        return <div className="pt-8 min-h-screen"><BullionShop spotPrices={spotPrices} addToCart={addToCart} /></div>;
       case 'school':
         return <div className="pt-8 min-h-screen"><EducationalHub /></div>;
       case 'swag':
         return <div className="pt-8 min-h-screen"><SwagShop addToCart={addToCart} /></div>;
-      case 'shipping':
-      case 'returns':
-      case 'terms':
-      case 'privacy':
-      case 'contact':
-        return <div className="pt-8 min-h-screen"><Policies page={currentView} /></div>;
       case 'legacy':
         return <div className="pt-8 min-h-screen"><LegacyEngraver spotPrices={spotPrices} addToCart={addToCart} /></div>;
       case 'about':
@@ -336,7 +301,33 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background text-text-main gritty-bg selection:bg-primary selection:text-background relative">
-      <SpotTicker spotPrices={spotPrices} live={spotLive} />
+      <div className="bg-accent text-background py-3 px-4 text-center relative overflow-hidden group z-[60]">
+        <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out"></div>
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-center gap-2 md:gap-8 relative z-10">
+          <div className="flex items-center space-x-2">
+            <Zap size={16} className="fill-current animate-pulse" />
+            <span className="font-black uppercase italic tracking-tighter text-sm md:text-base">Road to 99 Campaign is Live!</span>
+          </div>
+          <p className="text-[10px] md:text-xs font-bold uppercase tracking-widest">
+            Every 9th Subscriber Wins a <span className="underline underline-offset-4 decoration-2">Surprise Stack</span> of Real Gold & Silver! 🎁
+          </p>
+          <div className="flex items-center space-x-4">
+            <span className="hidden lg:block text-[10px] font-black opacity-50 italic">9/9/26 Grand Giveaway Challenge</span>
+            <button onClick={() => navigateTo('home')} className="bg-background text-accent px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-lg">
+              Claim Your Spot
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Pricing disclaimer banner — directed Dec 26, 2026; canonical text in brand/pricing-disclaimer.md */}
+      <div className="bg-primary text-background px-4 py-4 text-center">
+        <p className="max-w-5xl mx-auto text-base md:text-lg font-bold leading-snug">
+          Stack Your Gold always strives to give you the best price possible. A reminder that our listed pricing has to be based on the platforms we use and their fees. Some of our platform partners have fees that go up as high as 15%, plus taxes. If there is an item you see, we encourage you to text or call us, as direct sales through the website and cash deals are significantly lower priced. Text &ldquo;Gold&rdquo; to 510.999.GOLD.
+        </p>
+      </div>
+
+      <SpotTicker spotPrices={spotPrices} />
 
       <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
         <div className="max-w-7xl mx-auto px-4 h-24 flex items-center justify-between">
@@ -352,19 +343,15 @@ function App() {
           </div>
 
           <div className="hidden lg:flex items-center space-x-8 font-bold text-sm uppercase tracking-widest">
-            {['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'worth', 'ebay', 'swag', 'legacy', 'school', 'about'].map((view) => (
+            {['home', 'instock', 'vault', 'swag', 'legacy', 'school', 'about'].map((view) => (
               <button
                 key={view}
                 onClick={() => navigateTo(view)}
                 className={`transition-colors py-2 border-b-2 ${currentView === view ? 'text-primary border-primary' : 'border-transparent hover:text-primary'}`}
               >
-                {view === 'home' ? 'Stack Squad' :
-                 view === 'gold' ? 'Gold' :
-                 view === 'silver' ? 'Silver' :
-                 view === 'more' ? 'Vault Finds' :
-                 view === 'verify' ? 'Verify / Sell to us / Consignment' :
-                 view === 'worth' ? "What's It Worth? / My Stack" :
-                 view === 'ebay' ? 'Check us out on eBay' :
+                {view === 'home' ? 'Stack Squad' : 
+                 view === 'instock' ? 'In Stock' :
+                 view === 'vault' ? 'Bullion' :
                  view === 'school' ? 'School' :
                  view.charAt(0).toUpperCase() + view.slice(1)}
               </button>
@@ -393,15 +380,11 @@ function App() {
       {isMenuOpen && (
         <div className="fixed inset-0 z-40 bg-background pt-24 p-6 lg:hidden font-black uppercase italic">
           <div className="flex flex-col space-y-6 text-2xl">
-            {['home', 'gold', 'silver', 'more', 'holiday', 'verify', 'worth', 'ebay', 'swag', 'legacy', 'school', 'about'].map((view) => (
+            {['home', 'instock', 'vault', 'swag', 'legacy', 'school', 'about'].map((view) => (
               <button key={view} className="text-left" onClick={() => navigateTo(view)}>
-                {view === 'home' ? 'Stack Squad' :
-                 view === 'gold' ? 'Gold' :
-                 view === 'silver' ? 'Silver' :
-                 view === 'more' ? 'Vault Finds' :
-                 view === 'verify' ? 'Verify / Sell to us / Consignment' :
-                 view === 'worth' ? "What's It Worth? / My Stack" :
-                 view === 'ebay' ? 'Check us out on eBay' :
+                {view === 'home' ? 'Stack Squad' : 
+                 view === 'instock' ? 'In Stock' :
+                 view === 'vault' ? 'Bullion' :
                  view === 'school' ? 'School' :
                  view.charAt(0).toUpperCase() + view.slice(1)}
               </button>
@@ -420,6 +403,7 @@ function App() {
                 setIsCheckoutOpen(false);
               }}
               onCancel={() => setIsCheckoutOpen(false)}
+              onOpenRules={() => setIsRulesOpen(true)}
             />
           </div>
         </div>
@@ -434,22 +418,6 @@ function App() {
             <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter italic mb-16 text-center">Common Questions</h2>
             <div className="space-y-8">
               {[
-                {
-                  q: "Do you buy gold, silver, and coins near me?",
-                  a: "Yes. We buy gold, silver, scrap, and coins across Boston, Providence, Plymouth, Fall River, New Bedford, and Worcester, and we travel for estate and large collections over $4,000. Text 'Gold' to 510.999.GOLD (510.999.4653) to get started."
-                },
-                {
-                  q: "How do you decide what to pay for my coins?",
-                  a: "We look up every piece individually — date, mint mark, condition, and current collector value — before we offer. That way you don't just get melt price on a coin that might be worth many times more to a collector. We verify metal content in front of you with Sigma PRO, XRF, acid, and weight testing."
-                },
-                {
-                  q: "Do you buy scrap gold and broken jewelry?",
-                  a: "Yes — scrap gold and silver in any condition, including broken chains, single earrings, class rings, and dental gold. Bring it in or text us a photo for a rough estimate."
-                },
-                {
-                  q: "I inherited a coin collection. What should I do?",
-                  a: "Don't sell it by weight, and don't clean the coins. Send us photos or bring the collection in — we'll evaluate it piece by piece and tell you honestly what's melt value and what's worth more. There's no obligation to sell."
-                },
                 { 
                   q: "How is your pricing calculated?", 
                   a: "We believe in complete transparency. We pull live spot prices from major global mints and add a 20% margin. This covers our secure sourcing, fully-insured delivery, and operational costs. Stack Squad members enjoy exclusive discounted rates." 
@@ -501,108 +469,15 @@ function App() {
 
       {showMerchantPortal && <MerchantPortal />}
 
-      {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-primary text-background px-6 py-3 rounded-full font-black uppercase tracking-widest text-xs shadow-2xl whitespace-nowrap">
-          {toast}
-        </div>
-      )}
-
-      <footer className="bg-surface border-t border-border">
-        {/* Newsletter */}
-        <div className="border-b border-border/50">
-          <div className="max-w-7xl mx-auto px-4 py-16 flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="text-center md:text-left">
-              <h3 className="text-2xl md:text-3xl font-black uppercase italic tracking-tighter text-white">
-                Get pinged when silver dips.
-              </h3>
-              <p className="text-text-muted mt-2 text-sm">
-                Spot-price drop alerts, restock heads-ups, first dibs on limited drops. No spam — just the signal.
-              </p>
-            </div>
-            <form onSubmit={subscribeNewsletter} className="w-full md:w-auto flex flex-col sm:flex-row gap-3">
-              <input
-                type="email"
-                value={newsletterEmail}
-                onChange={(e) => { setNewsletterEmail(e.target.value); setNewsletterStatus(null); }}
-                placeholder="you@email.com"
-                className="bg-background border border-border rounded-xl px-5 py-3 text-white font-bold focus:outline-none focus:border-primary w-full sm:w-72"
-              />
-              <button
-                type="submit"
-                className="bg-primary text-background px-8 py-3 rounded-xl font-black uppercase tracking-widest text-sm hover:scale-105 transition-all shadow-xl whitespace-nowrap"
-              >
-                Join the Stack List
-              </button>
-            </form>
-          </div>
-          {newsletterStatus === 'success' && (
-            <p className="text-center text-green-400 font-bold text-sm pb-8 -mt-8">You're on the list. Watch your inbox.</p>
-          )}
-          {newsletterStatus === 'invalid' && (
-            <p className="text-center text-red-400 font-bold text-sm pb-8 -mt-8">Please enter a valid email address.</p>
-          )}
-          {newsletterStatus === 'unavailable' && (
-            <p className="text-center text-amber-400 font-bold text-sm pb-8 -mt-8">Signups aren't live yet — check back soon.</p>
-          )}
-        </div>
-
-        {/* Link columns */}
-        <div className="max-w-7xl mx-auto px-4 py-16 grid grid-cols-2 md:grid-cols-4 gap-10">
-          <div>
-            <h4 className="font-black uppercase tracking-widest text-xs text-primary mb-5">Shop</h4>
-            <ul className="space-y-3 text-sm text-text-muted font-bold">
-              <li><button onClick={() => navigateTo('instock')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">In Stock Now</button></li>
-              <li><button onClick={() => navigateTo('vault')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Bullion</button></li>
-              <li><button onClick={() => navigateTo('holiday')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Holiday</button></li>
-              <li><button onClick={() => navigateTo('verify')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Verify / Sell to us / Consignment</button></li>
-              <li><button onClick={() => navigateTo('ebay')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Check us out on eBay</button></li>
-              <li><button onClick={() => navigateTo('swag')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Swag</button></li>
-              <li><button onClick={() => navigateTo('home')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Stack Squad</button></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-black uppercase tracking-widest text-xs text-primary mb-5">Support</h4>
-            <ul className="space-y-3 text-sm text-text-muted font-bold">
-              <li><button onClick={() => navigateTo('shipping')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Shipping Policy</button></li>
-              <li><button onClick={() => navigateTo('returns')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Returns &amp; Refunds</button></li>
-              <li><button onClick={() => navigateTo('contact')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Contact Us</button></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-black uppercase tracking-widest text-xs text-primary mb-5">Company</h4>
-            <ul className="space-y-3 text-sm text-text-muted font-bold">
-              <li><button onClick={() => navigateTo('about')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">About</button></li>
-              <li><button onClick={() => navigateTo('school')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">School</button></li>
-              <li><button onClick={() => navigateTo('terms')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Terms of Service</button></li>
-              <li><button onClick={() => navigateTo('privacy')} className="hover:text-primary transition-colors uppercase tracking-wider text-xs">Privacy Policy</button></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-black uppercase tracking-widest text-xs text-primary mb-5">Our Promise</h4>
-            <ul className="space-y-3 text-xs text-text-muted font-bold uppercase tracking-wider">
-              <li>Fully insured delivery</li>
-              <li>Authenticity guaranteed</li>
-              <li>Live transparent pricing</li>
-              <li>Discreet packaging</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="border-t border-border/50">
-          <div className="max-w-7xl mx-auto px-4 py-8 text-center">
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6 mb-4 text-xs font-bold uppercase tracking-widest">
-              <a href="mailto:contact@stackyourgold.com" className="text-text-muted hover:text-primary transition-colors">contact@stackyourgold.com</a>
-              <span className="hidden sm:inline text-border">|</span>
-              <a href="https://www.whatnot.com/user/stackgold_silver" target="_blank" rel="noopener noreferrer" className="text-text-muted hover:text-primary transition-colors">Whatnot: @stackgold_silver</a>
-            </div>
-            <p className="text-xs text-text-muted mb-4 max-w-3xl mx-auto">Stack Your Gold | Stack Your Silver — We buy, sell, and consign gold, silver, coins, and scrap for top dollar. Serving Boston, Providence, Plymouth, Fall River, New Bedford, Worcester, and all of Massachusetts &amp; Rhode Island. Text 'Gold' to 510.999.GOLD (510.999.4653) · contact@stackyourgold.com</p>
-            <p className="text-xs text-text-muted">© 2026 Stack Your Gold | Stack Your Silver LLC. All rights reserved.</p>
-            <p className="mt-2 italic text-primary/50 text-xs">Your Future. Your Stack. Your Legacy.™</p>
-          </div>
+      <footer className="bg-surface py-24 border-t border-border">
+        <div className="max-w-7xl mx-auto px-4 text-center">
+          <p>© 2026 Stack Your Gold | Stack Your Silver LLC. All rights reserved.</p>
+          <p className="mt-4 italic text-primary/50">Your Future. Your Stack. Your Legacy.™</p>
         </div>
       </footer>
 
       <CookieConsent />
+      <Rules isOpen={isRulesOpen} onClose={() => setIsRulesOpen(false)} />
     </div>
   );
 }
