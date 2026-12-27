@@ -336,6 +336,13 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background text-text-main gritty-bg selection:bg-primary selection:text-background relative">
+      {/* Pricing disclaimer banner — directed Dec 26, 2026 */}
+      <div className="bg-primary text-background px-4 py-3 text-center">
+        <p className="max-w-5xl mx-auto text-sm md:text-base font-bold leading-snug">
+          Stack Your Gold always strives to give you the best price possible. A reminder that our listed pricing has to be based on the platforms we use and their fees. Some of our platform partners have fees that go up as high as 15%, plus taxes. If there is an item you see, we encourage you to text or call us, as direct sales through the website and cash deals are significantly lower priced. Text "Gold" to 510.999.GOLD.
+        </p>
+      </div>
+
       <SpotTicker spotPrices={spotPrices} live={spotLive} />
 
       <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
